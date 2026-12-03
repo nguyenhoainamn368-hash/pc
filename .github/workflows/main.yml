@@ -8,7 +8,7 @@ jobs:
       - name: Setup RDP
         shell: cmd
         run: |
-          net user runneradmin ${{ secrets.RDP_PASSWORD }}
+          net user runneradmin Vps@123456
           reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
           reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v UserAuthentication /t REG_DWORD /d 0 /f
           netsh advfirewall firewall set rule group="remote desktop" new enable=Yes
