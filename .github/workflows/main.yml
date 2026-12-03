@@ -1,5 +1,6 @@
 name: Windows-VPS
 on: workflow_dispatch
+
 jobs:
   build:
     runs-on: windows-latest
@@ -7,14 +8,18 @@ jobs:
       - name: Setup RDP
         shell: cmd
         run: |
-          net user runneradmin Vps@123456
+          net user runneradmin ${{ secrets.RDP_PASSWORD }}
           reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
           reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v UserAuthentication /t REG_DWORD /d 0 /f
           netsh advfirewall firewall set rule group="remote desktop" new enable=Yes
-      - name: Start Bore
+          sc config TermService start= auto
+          net start TermService || exit /b 0
+
+      - name: Start Tunnel (Pinggy)
         shell: powershell
         run: |
-          Invoke-WebRequest https://github.com/ekzhang/bore/releases/download/v0.4.1/bore-v0.4.1-x86_64-pc-windows-msvc.zip -OutFile bore.zip
-          Expand-Archive bore.zip -DestinationPath bore
-          cd bore
-          .\bore.exe local 3389 --to bore.pub
+          if (-not (Test-Path "$env:USERPROFILE\.ssh\id_ed25519")) {
+            New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
+            ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519" -N '""'
+          }
+          ssh -p 443 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R0:127.0.0.1:3389 tcp@free.pinggy.io
